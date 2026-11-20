@@ -1,0 +1,43 @@
+# Extreme heat day experiment - configuration
+#
+# Paths are relative to this file. Empty values must be filled in before
+# running the experiment.
+
+experiment_name: heat_days
+data_file:                   # long-format daily temperature CSV
+output_dir: results
+
+# Location identifiers as used in the 'location' column of the data.
+locations: []
+
+# Models as used in the 'model' column of the data, including the observational
+# reference (e.g. ERA5 from the Open-Meteo Historical Weather API) and climate
+# models from the Open-Meteo Climate Change API.
+models: []
+
+# Inclusive date ranges (YYYY-MM-DD); periods must not overlap.
+periods:
+  baseline: {start: , end: }
+  future: {start: , end: }
+
+# A heat day is a day with temperature_2m_max strictly above this value (°C).
+heat_threshold_c: 30.0
+
+# Months included in the analysis.
+season_months: []
+
+missing_data:
+  max_gap_days: 3            # gaps up to this length are linearly interpolated
+  min_valid_fraction: 0.9    # years with fewer valid season days are dropped
+
+simulation:
+  n_iterations: 1000         # bootstrap replicates per location/model/period
+  batch_size: 250            # iterations per independent batch (one output file each)
+  block_length_days: 7       # moving-block length, keeps heat-wave persistence
+  seed: 20240521
+
+analysis:
+  reference_model:           # model used as observations for bias estimation
+  baseline_period: baseline
+  future_period: future
+  confidence_level: 0.95
