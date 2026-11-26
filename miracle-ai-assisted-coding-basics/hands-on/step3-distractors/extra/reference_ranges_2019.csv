@@ -1,0 +1,7 @@
+analyte,unit,sex,low,high
+wbc,10^9/L,any,3.8,10.5
+anc,10^9/L,any,1.5,7.5
+hgb,g/L,M,130,170
+hgb,g/L,F,115,155
+plt,10^9/L,any,140,440
+lymph,10^9/L,any,0.9,4.2

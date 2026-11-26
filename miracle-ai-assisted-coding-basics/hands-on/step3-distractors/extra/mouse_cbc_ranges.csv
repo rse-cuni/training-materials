@@ -1,0 +1,5 @@
+species,strain,analyte,unit,low,high
+mouse,C57BL/6,wbc,10^9/L,2.0,10.0
+mouse,C57BL/6,hgb,g/L,130,170
+mouse,C57BL/6,plt,10^9/L,900,1600
+mouse,C57BL/6,lymph,10^9/L,1.5,8.5
