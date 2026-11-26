@@ -11,7 +11,7 @@ CLAUDE_template.md       folder structure + rules for the CLAUDE.md round
 part2-verifiable-goal/   tests/ for the Part 2 verifiable-goal exercise
 ```
 
-Copy a step into the project (from inside `cbc-app/`):
+Copy a step into the project (from inside `cbc-app`):
 
     cp -r ../step2-lab-context/. .
     cp -r ../step3-distractors/. .

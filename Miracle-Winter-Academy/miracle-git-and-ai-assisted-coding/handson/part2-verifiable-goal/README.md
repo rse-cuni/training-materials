@@ -2,8 +2,8 @@
 
 Flow:
 1. Without the yardstick: ask for `R/grading.R` (prompt on the slide). Note what it chose.
-2. Copy `tests/` into your `cbc-app` project and run the tests on that code: how many fail?
-3. Ask the agent to make them pass without editing `tests/`. Watch red -> green.
+2. Copy `tests` into your `cbc-app` project and run the tests on that code: how many fail?
+3. Ask the agent to make them pass without editing `tests`. Watch red -> green.
 4. `git diff tests/` must be empty.
 
 Goal: `R/grading.R` with two functions
