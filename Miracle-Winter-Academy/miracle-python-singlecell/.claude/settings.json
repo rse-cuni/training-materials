@@ -1,0 +1,26 @@
+{
+  "promptSuggestionEnabled": false,
+  "disableBundledSkills": true,
+  "permissions": {
+    "allow": [
+      "Read",
+      "Edit(progress.md)",
+      "Edit(notes.md)"
+    ],
+    "deny": [
+      "Read(*_solution.ipynb)",
+      "Read(**/*_solution.ipynb)",
+      "Edit(*.ipynb)",
+      "Edit(**/*.ipynb)",
+      "Write(*.ipynb)",
+      "Write(**/*.ipynb)",
+      "NotebookEdit",
+      "Edit(tutor/**)",
+      "Edit(.claude/**)",
+      "Edit(CLAUDE.md)",
+      "Bash",
+      "WebSearch",
+      "WebFetch"
+    ]
+  }
+}
