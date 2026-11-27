@@ -389,16 +389,24 @@ math ≈ n), predicting memory instead of crashing the laptop.
 4 bytes per cell, and `outer(...) == 0` keeps two of them: n = 10 000 is
 about 0.8 GB, n = 50 000 about 20 GB, which can freeze a laptop. Have them
 measure `object.size(matrix(TRUE, 1000, 1000))` (≈ 3.8 MB) and *predict*
-the size for bigger n instead of running it. Keep `light_bulbs()` (the
-nested loops) under n ≈ 3000.
+the size for bigger n instead of running it.
 
 What to discuss after the timings:
 - `bench::mark()` complains that results differ → their versions use
   different encodings (e.g. 0/1 vs TRUE/FALSE): a real finding, not a bug
   in `bench`. `check = FALSE` hides it; better make the encodings agree.
-- The matrix version is fast for small n and dies on memory for large n;
-  the vectorised loop (step 5) is slower but small in memory; the math
-  version wins by thinking, not by code.
+- Measured on a laptop (n = 1000 → 2000 → 4000): `light_bulbs` ≈ 40 ms at
+  1000; `light_bulbs_fast` ≈ 6 → 14 → 56 ms; `light_bulbs_matrix` ≈ 9 → 29 →
+  110 ms; `light_bulbs_math` ≈ 10–40 µs. All but math grow ≈ 4× per doubling
+  (n² work). So the matrix version is *not* faster than step 5.
+- `mem_alloc` is the total allocated during the run, including garbage:
+  fast and matrix both show ≈ 15 → 60 → 245 MB. The difference is the
+  **peak**: fast allocates one person's vector at a time and R reuses the
+  memory (peak stays ≈ 60 MB), while the matrix needs all n² values at once
+  (peak ≈ 185 MB at n = 4000, ≈ 4.6 GB at n = 20 000). `object.size()` on the
+  matrix shows the peak; `mem_alloc` alone does not. Let them find this:
+  "Both allocate the same — so why does only the matrix version crash?"
+- The math version wins by thinking, not by code.
 - Which version would they trust if an AI wrote it? (The one they can check
   against the others with `identical()`.)
 
