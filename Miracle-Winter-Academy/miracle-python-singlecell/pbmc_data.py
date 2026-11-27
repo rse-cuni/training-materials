@@ -1,7 +1,7 @@
 """Download and load the two public 10x PBMC datasets used in the notebooks.
 
 The files are downloaded once into the folder `data/` next to this file and read
-from there afterwards. To download them before the session, run:
+from there afterwards. To download both at once (before opening the notebooks), run:
 
     python pbmc_data.py
 
@@ -10,6 +10,7 @@ Datasets (10x Genomics, freely available):
 - PBMC 10k: about 11,800 cells, v3 chemistry, genome GRCh38
 """
 
+import os
 import shutil
 import sys
 import tarfile
@@ -30,7 +31,8 @@ def _download(url, target):
     if target.exists():
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + ".part")
+    # one temporary file per process: a notebook and pbmc_data.py may download at the same time
+    partial = target.with_name(f"{target.name}.{os.getpid()}.part")
     print(f"Downloading {target.name} ...", flush=True)
     # 10x refuses Python's default user agent, so identify like a browser download tool
     request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (pbmc_data.py)"})
@@ -40,7 +42,7 @@ def _download(url, target):
     except OSError as err:
         partial.unlink(missing_ok=True)
         sys.exit(f"Download failed ({err}).\nDownload {url}\nby hand and save it as {target}")
-    partial.rename(target)
+    partial.replace(target)
     return target
 
 

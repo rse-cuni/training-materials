@@ -18,21 +18,19 @@ the notebooks create don't end up in the course repository.
 | `CLAUDE.md`, `.claude/`, `tutor/` | the AI tutor (Claude Code) |
 | `notes.md`, `progress.md` | written by the tutor while you work |
 
-## Before the session
+## Getting started
 
-With the `miracle` environment active (plus `scvi-tools` for Part 3), download the
-data (about 45 MB) once, the evening before: the 10x Genomics server is sometimes slow.
+1. With the `miracle` environment active (plus `scvi-tools` for Part 3), start
+   the data download (about 45 MB, it can take a few minutes):
 
-```bash
-conda activate miracle
-python pbmc_data.py
-```
+   ```bash
+   conda activate miracle
+   python pbmc_data.py
+   ```
 
-## During the session
-
-1. Open this folder in Positron, select the `miracle` Python interpreter and open
+2. Open this folder in Positron, select the `miracle` Python interpreter and open
    `01_anndata.ipynb`.
-2. In Positron's terminal (in this folder) start the tutor: type `claude`, answer
+3. In Positron's terminal (in this folder) start the tutor: type `claude`, answer
    yes when asked whether you trust the folder, then type `start`.
 
 The notebooks write into `data/`, `results/` and `models/` inside this folder.
