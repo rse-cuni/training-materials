@@ -1,0 +1,34 @@
+{
+  "promptSuggestionEnabled": false,
+  "disableBundledSkills": true,
+  "permissions": {
+    "allow": [
+      "Read",
+      "Bash(Rscript lesson/checks/check.R)",
+      "Bash(Rscript scripts/watch.R)",
+      "Edit(progress.md)",
+      "Edit(notes.md)"
+    ],
+    "deny": [
+      "Read(lesson/checks/**)",
+      "Edit(lesson/**)",
+      "Edit(scripts/**)",
+      "Edit(.claude/**)",
+      "Edit(CLAUDE.md)",
+      "WebSearch",
+      "WebFetch"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "Rscript \"$CLAUDE_PROJECT_DIR/scripts/before_reply.R\" \"$CLAUDE_PROJECT_DIR\""
+          }
+        ]
+      }
+    ]
+  }
+}
