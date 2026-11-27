@@ -21,7 +21,7 @@ the notebooks create don't end up in the course repository.
 ## Before the session
 
 With the `miracle` environment active (plus `scvi-tools` for Part 3), download the
-data (about 45 MB) once:
+data (about 45 MB) once, the evening before: the 10x Genomics server is sometimes slow.
 
 ```bash
 conda activate miracle

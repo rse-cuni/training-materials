@@ -12,7 +12,7 @@
 | 02 Scanpy | 3 number of PCs | not started | – | |
 | 02 Scanpy | 4 resolution | not started | – | |
 | 02 Scanpy | 5 annotation | not started | – | |
-| 02 Scanpy | 6 robustness to n_pcs | not started | – | |
+| 02 Scanpy | 6 robustness to n_pcs (optional) | not started | – | |
 | 03 scVI | 1 common genes | not started | – | |
 | 03 scVI | 2 thresholds per batch | not started | – | |
 | 03 scVI | 3 batch-mixing metric | not started | – | |

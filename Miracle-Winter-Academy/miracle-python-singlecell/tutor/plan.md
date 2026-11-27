@@ -7,8 +7,9 @@ when they made other (defensible) choices: then judge the reasoning, not the
 number.
 
 Timing of the session (100 min): 01 about 15 min, 02 about 35, 03 about 35,
-04 optional. If they are slow in 02, suggest moving on to 03 after TODO 5:
-TODO 6 of 02 is the least important.
+04 optional. TODO 6 of 02 is optional: if they are past about 11:30, suggest
+skipping it and moving on to 03 (03 loads the data again and does not need
+anything from 02). Run the save cell at the end of 02 first.
 
 ---
 
@@ -97,7 +98,7 @@ Points to raise after: two clusters are the same type (3, 4); dendritic cells (~
 3–5. Walk through one cluster together; don't fill the dict.
 Mistakes: `KeyError`/NaN in `cell_type` → a cluster missing from the dict ("Which clusters does `adata.obs['leiden'].cat.categories` list? Does your dict have all of them as strings?"); integer keys `0` instead of `"0"` → all NaN.
 
-## TODO 6: robustness to `n_pcs`
+## TODO 6 (optional): robustness to `n_pcs`
 Expected with 30 PCs: B, CD8 T, NK, FCGR3A monocytes and platelets come back one-to-one; the two CD14 monocyte clusters merge (fine); naive and memory CD4 T merge into one cluster (the fragile distinction).
 5. `sc.pp.neighbors(other, n_neighbors=15, n_pcs=30, ...)`, `pd.crosstab(other.obs["leiden"], adata.obs["cell_type"])`.
 Mistakes: modifying `adata` instead of `other` (overwrites their neighbours/UMAP: then rerun the step-5 cell).
