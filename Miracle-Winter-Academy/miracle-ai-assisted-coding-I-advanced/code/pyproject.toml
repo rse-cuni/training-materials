@@ -1,0 +1,13 @@
+[project]
+name = "cbc-toolkit"
+version = "0.1.0"
+description = "Small CBC (complete blood count) toolkit for the MIRACLE Winter Academy refactoring exercise"
+requires-python = ">=3.12"
+dependencies = ["pandas"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
