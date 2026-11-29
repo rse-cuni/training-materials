@@ -1,0 +1,26 @@
+From a8904eab5d3a927f0d10a873ab239363bafed233 Mon Sep 17 00:00:00 2001
+From: Eva Novakova <eva@example.invalid>
+Date: Tue, 24 Nov 2026 10:05:00 +0100
+Subject: [PATCH] Round mean WBC to one decimal
+
+The report showed values like 7.325; the analyser reports one decimal.
+---
+ R/summary.R | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/R/summary.R b/R/summary.R
+index 83252fe..c2f09d5 100644
+--- a/R/summary.R
++++ b/R/summary.R
+@@ -11,7 +11,7 @@ summarise_patients <- function(cbc) {
+       patient_id = p$patient_id[1],
+       sex = p$sex[1],
+       visits = nrow(p),
+-      mean_wbc = mean(p$wbc),
++      mean_wbc = round(mean(p$wbc), 1),
+       min_hgb = min(p$hgb),
+       anaemic_visits = sum(p$anaemic),
+       neutropenic_visits = sum(p$neutropenic)
+-- 
+2.52.0
+
