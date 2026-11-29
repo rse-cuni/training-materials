@@ -1,0 +1,133 @@
+From 04ddf099660522ca09a5afd8ac42874afe12bfda Mon Sep 17 00:00:00 2001
+From: Course instructors <instructors@example.invalid>
+Date: Sun, 29 Nov 2026 20:21:44 +0100
+Subject: [PATCH] Read GEO-style count tables (#18)
+
+New reader counts_table for .csv/.tsv/.txt (optionally gzipped) with genes in
+rows and cells in columns; the matrix is transposed to cells x genes.
+---
+ CHANGELOG.md          |  2 ++
+ docs/steps.md         |  1 +
+ scpipe/io/readers.py  | 20 ++++++++++++++++++++
+ tests/test_readers.py | 44 +++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 67 insertions(+)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d669496..01e6aec 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,8 @@
+ 
+ ## Unreleased
+ 
++- Reader `counts_table` for GEO-style count tables (genes in rows), CSV/TSV, optionally gzipped (#18).
++
+ ## 0.4.0 (2026-10-13)
+ 
+ - QC: ribosomal fraction (`pct_counts_ribo`, parameter `ribo_prefixes`); gene groups are
+diff --git a/docs/steps.md b/docs/steps.md
+index c86a3db..60e4137 100644
+--- a/docs/steps.md
++++ b/docs/steps.md
+@@ -8,6 +8,7 @@ The same information is available from the command line: `python -m scpipe descr
+ |---|---|
+ | `10x_mtx` | 10x Genomics folder with `matrix.mtx(.gz)`, `genes.tsv`/`features.tsv(.gz)`, `barcodes.tsv(.gz)` |
+ | `h5ad` | AnnData file (`.h5ad`) with raw counts in `.X` |
++| `counts_table` | text table as on GEO: genes in rows, cells in columns (`.csv`, `.tsv`, `.txt`, optionally `.gz`) |
+ 
+ ## `qc`
+ 
+diff --git a/scpipe/io/readers.py b/scpipe/io/readers.py
+index 4ef9555..7e3c297 100644
+--- a/scpipe/io/readers.py
++++ b/scpipe/io/readers.py
+@@ -7,7 +7,10 @@ import logging
+ from pathlib import Path
+ 
+ import anndata as ad
++import numpy as np
++import pandas as pd
+ import scanpy as sc
++import scipy.sparse as sp
+ from anndata import AnnData
+ 
+ from scpipe.registry import READERS, reader
+@@ -31,6 +34,23 @@ def read_h5ad(path: Path) -> AnnData:
+     return adata
+ 
+ 
++@reader("counts_table", suffixes=(".csv", ".csv.gz", ".tsv", ".tsv.gz", ".txt", ".txt.gz"))
++def read_counts_table(path: Path) -> AnnData:
++    """Text table as published on GEO: genes in rows, cells in columns, optionally gzipped."""
++    sep = "," if ".csv" in path.name.lower() else "\t"
++    table = pd.read_csv(path, sep=sep, index_col=0)
++    if table.empty:
++        raise ValueError(f"{path.name}: no counts found")
++    # genes are rows in the file; AnnData wants cells as rows
++    adata = AnnData(
++        X=sp.csr_matrix(table.to_numpy(dtype=np.float32).T),
++        obs=pd.DataFrame(index=table.columns.astype(str)),
++        var=pd.DataFrame(index=table.index.astype(str)),
++    )
++    adata.var_names_make_unique()
++    return adata
++
++
+ def guess_format(path: Path) -> str:
+     """The reader format for a path: by suffix, or a 10x folder."""
+     if path.is_dir():
+diff --git a/tests/test_readers.py b/tests/test_readers.py
+index a2a24f9..1ebc974 100644
+--- a/tests/test_readers.py
++++ b/tests/test_readers.py
+@@ -40,3 +40,47 @@ def test_unknown_format(toy_h5ad):
+ def test_missing_input(tmp_path):
+     with pytest.raises(FileNotFoundError):
+         read_input(tmp_path / "nothing.h5ad")
++
++
++# --- count tables (#18) -----------------------------------------------------------
++
++import numpy as np  # noqa: E402
++
++from scpipe.io.readers import read_counts_table  # noqa: E402
++
++
++def _write_table(adata, path, sep):
++    """Genes in rows, cells in columns, as on GEO."""
++    table = adata.to_df().T
++    table.index.name = "gene"
++    table.to_csv(path, sep=sep)
++
++
++@pytest.mark.parametrize("name, sep", [("counts.csv", ","), ("counts.tsv.gz", "\t"), ("counts.txt", "\t")])
++def test_count_table_is_read_as_cells_by_genes(toy_adata, tmp_path, name, sep):
++    path = tmp_path / name
++    _write_table(toy_adata, path, sep)
++    adata = read_input(path)
++    assert adata.shape == toy_adata.shape  # cells x genes, not transposed
++    assert list(adata.obs_names) == list(toy_adata.obs_names)
++    assert np.allclose(adata.X.toarray(), toy_adata.X.toarray())
++
++
++def test_count_table_format_is_guessed(tmp_path):
++    for name in ["a.csv", "a.csv.gz", "a.tsv", "a.tsv.gz", "a.txt.gz"]:
++        assert guess_format(tmp_path / name) == "counts_table"
++
++
++def test_count_table_duplicate_genes_become_unique(tmp_path):
++    path = tmp_path / "dup.csv"
++    path.write_text("gene,c1,c2\nTP53,1,0\nTP53,0,2\nCD3E,5,5\n")
++    adata = read_counts_table(path)
++    assert adata.var_names.is_unique
++    assert adata.n_obs == 2 and adata.n_vars == 3
++
++
++def test_count_table_empty(tmp_path):
++    path = tmp_path / "empty.csv"
++    path.write_text("gene,c1\n")
++    with pytest.raises(ValueError, match="no counts"):
++        read_counts_table(path)
+-- 
+2.52.0
+

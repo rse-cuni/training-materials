@@ -1,0 +1,46 @@
+# PBMC 3k (10x Genomics, chemistry v1): the standard tutorial dataset.
+# Get the data first:  python -m scpipe fetch-example
+# Run:                 python -m scpipe run configs/pbmc3k.toml
+
+[pipeline]
+name = "pbmc3k"
+seed = 0
+output_dir = "../results/pbmc3k"
+
+[input]
+path = "../data/pbmc3k/filtered_gene_bc_matrices/hg19"
+format = "10x_mtx"
+
+[[steps]]
+name = "qc"
+mito_prefix = "MT-"
+
+[[steps]]
+name = "filter"
+min_genes = 200
+max_genes = 2500
+max_pct_mt = 5
+min_cells = 3
+
+[[steps]]
+name = "normalize"
+target_sum = 1e4
+
+[[steps]]
+name = "hvg"
+n_top_genes = 2000
+
+[[steps]]
+name = "reduce"
+n_comps = 50
+n_pcs = 10
+n_neighbors = 15
+
+[[steps]]
+name = "cluster"
+resolution = 0.5
+
+[[steps]]
+name = "markers"
+method = "wilcoxon"
+n_genes = 5

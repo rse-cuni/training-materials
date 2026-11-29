@@ -1,0 +1,61 @@
+From 9905a407d639e80022e7fbf802734b5a992e063b Mon Sep 17 00:00:00 2001
+From: Course instructors <instructors@example.invalid>
+Date: Sun, 29 Nov 2026 20:20:06 +0100
+Subject: [PATCH] Fix qc ignoring mito_prefix (#12)
+
+Since the one-pass refactor in 0.4.0 the mitochondrial flag used a hard-coded
+"MT-". Use params.mito_prefix again; test with mouse gene names.
+---
+ CHANGELOG.md       | 2 ++
+ scpipe/steps/qc.py | 2 +-
+ tests/test_qc.py   | 8 ++++++++
+ 3 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d669496..8ae322e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,8 @@
+ 
+ ## Unreleased
+ 
++- Fix: the `qc` step ignored `mito_prefix` since 0.4.0 and always used `"MT-"` (#12).
++
+ ## 0.4.0 (2026-10-13)
+ 
+ - QC: ribosomal fraction (`pct_counts_ribo`, parameter `ribo_prefixes`); gene groups are
+diff --git a/scpipe/steps/qc.py b/scpipe/steps/qc.py
+index 3dd96dc..07fbca6 100644
+--- a/scpipe/steps/qc.py
++++ b/scpipe/steps/qc.py
+@@ -35,7 +35,7 @@ def qc(adata: AnnData, params: Params, ctx: RunContext) -> AnnData:
+     names = adata.var_names
+     # one pass over the gene names for both gene groups
+     flags = pd.DataFrame({
+-        "mt": names.str.startswith("MT-"),
++        "mt": names.str.startswith(params.mito_prefix),
+         "ribo": np.logical_or.reduce([names.str.startswith(p) for p in params.ribo_prefixes]),
+     }, index=names)
+     adata.var[["mt", "ribo"]] = flags
+diff --git a/tests/test_qc.py b/tests/test_qc.py
+index 2148b8c..f76d584 100644
+--- a/tests/test_qc.py
++++ b/tests/test_qc.py
+@@ -36,6 +36,14 @@ def test_qc_writes_a_figure(toy_adata, ctx):
+     assert (ctx.figures_dir / "qc_violin.png").exists()
+ 
+ 
++def test_mito_prefix_is_used(toy_adata, ctx):
++    """Issue #12: mouse gene names ("mt-Co1") with mito_prefix = "mt-"."""
++    toy_adata.var_names = [name.replace("MT-", "mt-") for name in toy_adata.var_names]
++    adata = qc(toy_adata, Params(mito_prefix="mt-"), ctx)
++    assert adata.var["mt"].sum() == 10
++    assert adata.obs["pct_counts_mt"].max() > 0
++
++
+ def test_custom_ribo_prefixes(toy_adata, ctx):
+     adata = qc(toy_adata, Params(ribo_prefixes=("RPL",)), ctx)
+     assert adata.var["ribo"].sum() == 10
+-- 
+2.52.0
+
