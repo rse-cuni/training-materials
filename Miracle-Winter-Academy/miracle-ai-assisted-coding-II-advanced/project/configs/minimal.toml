@@ -1,0 +1,15 @@
+# The smallest useful pipeline: QC and filtering only, defaults everywhere.
+# Run:  python -m scpipe run configs/minimal.toml
+
+[pipeline]
+name = "pbmc3k-qc"
+output_dir = "../results/minimal"
+
+[input]
+path = "../data/pbmc3k/filtered_gene_bc_matrices/hg19"
+
+[[steps]]
+name = "qc"
+
+[[steps]]
+name = "filter"

@@ -1,0 +1,41 @@
+From c0c527f997e96a000f4fb05b26cdf35606025e39 Mon Sep 17 00:00:00 2001
+From: Jan Dvorak <jan@example.invalid>
+Date: Wed, 25 Nov 2026 13:40:00 +0100
+Subject: [PATCH] Put units into the column names
+
+results/report.csv is shared with the clinic; column names now say the unit.
+---
+ R/summary.R                   | 4 ++--
+ tests/testthat/test-summary.R | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/R/summary.R b/R/summary.R
+index 83252fe..0eabf0b 100644
+--- a/R/summary.R
++++ b/R/summary.R
+@@ -11,8 +11,8 @@ summarise_patients <- function(cbc) {
+       patient_id = p$patient_id[1],
+       sex = p$sex[1],
+       visits = nrow(p),
+-      mean_wbc = mean(p$wbc),
+-      min_hgb = min(p$hgb),
++      mean_wbc_10e9_per_L = mean(p$wbc),
++      min_hgb_g_per_L = min(p$hgb),
+       anaemic_visits = sum(p$anaemic),
+       neutropenic_visits = sum(p$neutropenic)
+     )
+diff --git a/tests/testthat/test-summary.R b/tests/testthat/test-summary.R
+index ffe55df..ce3c2a2 100644
+--- a/tests/testthat/test-summary.R
++++ b/tests/testthat/test-summary.R
+@@ -28,6 +28,6 @@ test_that("neutropenic visits are counted", {
+ 
+ test_that("summary columns", {
+   s <- summarise_patients(cbc)
+-  expect_named(s, c("patient_id", "sex", "visits", "mean_wbc", "min_hgb",
++  expect_named(s, c("patient_id", "sex", "visits", "mean_wbc_10e9_per_L", "min_hgb_g_per_L",
+                     "anaemic_visits", "neutropenic_visits"))
+ })
+-- 
+2.52.0
+

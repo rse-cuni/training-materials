@@ -1,0 +1,281 @@
+From 281b709f4d467fb4a333f0c75f8a6df4dd8e8d6a Mon Sep 17 00:00:00 2001
+From: Course instructors <instructors@example.invalid>
+Date: Sun, 29 Nov 2026 20:20:59 +0100
+Subject: [PATCH] Adaptive QC thresholds: filter method "mad" (#15)
+
+Cells more than nmads MADs from the median (log1p counts and genes on both
+sides, mitochondrial % on the upper side) are outliers. The default stays
+"fixed", so existing configurations give the same result. The thresholds
+that were used go to the report and the manifest.
+---
+ CHANGELOG.md           |  2 +
+ docs/steps.md          | 16 +++++---
+ scpipe/steps/filter.py | 90 +++++++++++++++++++++++++++++++++---------
+ tests/test_config.py   | 12 ++++++
+ tests/test_filter.py   | 49 +++++++++++++++++++++++
+ 5 files changed, 146 insertions(+), 23 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d669496..df44921 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,8 @@
+ 
+ ## Unreleased
+ 
++- `filter`: adaptive QC with `method = "mad"` and `nmads`; thresholds used are reported and recorded (#15).
++
+ ## 0.4.0 (2026-10-13)
+ 
+ - QC: ribosomal fraction (`pct_counts_ribo`, parameter `ribo_prefixes`); gene groups are
+diff --git a/docs/steps.md b/docs/steps.md
+index c86a3db..5345225 100644
+--- a/docs/steps.md
++++ b/docs/steps.md
+@@ -21,14 +21,20 @@ Per-cell QC metrics; nothing is removed. Adds `total_counts`, `n_genes_by_counts
+ 
+ ## `filter`
+ 
+-Removes cells outside fixed QC thresholds, then genes seen in too few cells.
++Removes low-quality cells, then genes seen in too few cells. Cells are judged by fixed
++thresholds (`method = "fixed"`) or as outliers more than `nmads` median absolute deviations
++from the median (`method = "mad"`): `log1p(total_counts)` and `log1p(n_genes_by_counts)` on
++both sides, `pct_counts_mt` on the upper side. Adds `obs["qc_outlier"]`; the thresholds that
++were used go to the report and the manifest.
+ 
+ | Parameter | Default | Meaning |
+ |---|---|---|
+-| `min_genes` | `200` | minimum detected genes per cell |
+-| `max_genes` | `2500` | maximum detected genes per cell (doublets) |
+-| `max_pct_mt` | `5.0` | maximum percentage of mitochondrial counts |
+-| `min_cells` | `3` | minimum cells a gene must be detected in |
++| `method` | `"fixed"` | `"fixed"` or `"mad"` |
++| `min_genes` | `200` | minimum detected genes per cell (fixed) |
++| `max_genes` | `2500` | maximum detected genes per cell, doublets (fixed) |
++| `max_pct_mt` | `5.0` | maximum percentage of mitochondrial counts (fixed) |
++| `nmads` | `5.0` | MADs from the median that make an outlier (mad) |
++| `min_cells` | `3` | minimum cells a gene must be detected in (both) |
+ 
+ ## `normalize`
+ 
+diff --git a/scpipe/steps/filter.py b/scpipe/steps/filter.py
+index 2662c56..84d273a 100644
+--- a/scpipe/steps/filter.py
++++ b/scpipe/steps/filter.py
+@@ -4,7 +4,9 @@ from __future__ import annotations
+ 
+ import logging
+ from dataclasses import dataclass
++from typing import Literal
+ 
++import numpy as np
+ import pandas as pd
+ import scanpy as sc
+ from anndata import AnnData
+@@ -17,12 +19,16 @@ log = logging.getLogger(__name__)
+ 
+ @dataclass(frozen=True)
+ class Params:
++    method: Literal["fixed", "mad"] = "fixed"
++    """"fixed": the thresholds below; "mad": outliers more than nmads MADs from the median."""
+     min_genes: int = 200
+-    """Remove cells with fewer detected genes (empty droplets, broken cells)."""
++    """Remove cells with fewer detected genes (empty droplets, broken cells). Fixed method only."""
+     max_genes: int = 2500
+-    """Remove cells with more detected genes (likely doublets)."""
++    """Remove cells with more detected genes (likely doublets). Fixed method only."""
+     max_pct_mt: float = 5.0
+-    """Remove cells with a higher percentage of mitochondrial counts (dying cells)."""
++    """Remove cells with a higher percentage of mitochondrial counts (dying cells). Fixed method only."""
++    nmads: float = 5.0
++    """Median absolute deviations from the median that make a cell an outlier. MAD method only."""
+     min_cells: int = 3
+     """Remove genes detected in fewer cells."""
+ 
+@@ -33,43 +39,91 @@ class Params:
+             raise ValueError(f"max_genes ({self.max_genes}) must be larger than min_genes ({self.min_genes})")
+         if not 0 < self.max_pct_mt <= 100:
+             raise ValueError(f"max_pct_mt is a percentage (0-100], got {self.max_pct_mt}")
++        if self.nmads <= 0:
++            raise ValueError(f"nmads must be positive, got {self.nmads}")
+ 
+ 
+ @step("filter", Params)
+ def filter_cells(adata: AnnData, params: Params, ctx: RunContext) -> AnnData:
+-    """Filter cells by fixed QC thresholds, then genes by the number of cells they occur in."""
++    """Filter cells by QC thresholds (fixed or MAD-based), then genes by the number of cells they occur in."""
+     _require_qc(adata)
+-    obs = adata.obs
+-    reasons = pd.DataFrame({
+-        "too few genes": obs["n_genes_by_counts"] < params.min_genes,
+-        "too many genes": obs["n_genes_by_counts"] > params.max_genes,
+-        "high mitochondrial %": obs["pct_counts_mt"] > params.max_pct_mt,
+-    })
+-    keep = ~reasons.any(axis=1)
++    if params.method == "mad":
++        reasons, thresholds = _mad_outliers(adata.obs, params.nmads)
++    else:
++        reasons, thresholds = _fixed_outliers(adata.obs, params)
++    adata.obs["qc_outlier"] = reasons.any(axis=1).to_numpy()
++    keep = ~adata.obs["qc_outlier"].to_numpy()
+     n_before, n_genes_before = adata.n_obs, adata.n_vars
+ 
+-    adata = adata[keep.to_numpy()].copy()
++    adata = adata[keep].copy()
+     sc.pp.filter_genes(adata, min_cells=params.min_cells)
+ 
+     removed = {reason: int(flag.sum()) for reason, flag in reasons.items()}
+-    log.info("kept %d of %d cells", adata.n_obs, n_before)
++    log.info("kept %d of %d cells (%s)", adata.n_obs, n_before, params.method)
++    ctx.record("method", params.method)
++    ctx.record("thresholds", thresholds)
+     ctx.record("cells_before", n_before)
+     ctx.record("cells_after", adata.n_obs)
+     ctx.record("removed_by_reason", removed)
+     ctx.record("genes_removed", n_genes_before - adata.n_vars)
+ 
+-    table = pd.DataFrame({"reason": list(removed), "cells": list(removed.values())})
+     ctx.report.add_text(
+         "Filtering",
+-        f"Kept {adata.n_obs} of {n_before} cells and {adata.n_vars} of {n_genes_before} genes. "
+-        f"Thresholds: {params.min_genes}-{params.max_genes} genes, at most {params.max_pct_mt}% "
+-        f"mitochondrial counts, genes in at least {params.min_cells} cells.",
++        f"Method: {params.method}"
++        + (f" ({params.nmads:g} MADs from the median)" if params.method == "mad" else "")
++        + f". Kept {adata.n_obs} of {n_before} cells and {adata.n_vars} of {n_genes_before} genes "
++        f"(genes in at least {params.min_cells} cells).",
+     )
++    ctx.report.add_table("Filtering", _threshold_table(thresholds), caption="Thresholds used")
++    table = pd.DataFrame({"reason": list(removed), "cells": list(removed.values())})
+     ctx.report.add_table("Filtering", table, caption="Cells failing each criterion (a cell can fail several)")
+     return adata
+ 
+ 
++def _fixed_outliers(obs: pd.DataFrame, params: Params) -> tuple[pd.DataFrame, dict]:
++    reasons = pd.DataFrame({
++        "too few genes": obs["n_genes_by_counts"] < params.min_genes,
++        "too many genes": obs["n_genes_by_counts"] > params.max_genes,
++        "high mitochondrial %": obs["pct_counts_mt"] > params.max_pct_mt,
++    })
++    thresholds = {
++        "n_genes_by_counts": {"min": params.min_genes, "max": params.max_genes},
++        "pct_counts_mt": {"min": None, "max": params.max_pct_mt},
++    }
++    return reasons, thresholds
++
++
++def _mad_outliers(obs: pd.DataFrame, nmads: float) -> tuple[pd.DataFrame, dict]:
++    """Outliers per metric: counts and genes on the log1p scale (both sides), mito % (upper side)."""
++    reasons, thresholds = {}, {}
++    for column, label, both_sides in [
++        ("total_counts", "counts", True),
++        ("n_genes_by_counts", "genes", True),
++        ("pct_counts_mt", "mitochondrial %", False),
++    ]:
++        values = obs[column].to_numpy(dtype=float)
++        scale = np.log1p(values) if both_sides else values
++        median = np.median(scale)
++        mad = np.median(np.abs(scale - median))
++        low, high = median - nmads * mad, median + nmads * mad
++        if both_sides:
++            reasons[f"too few {label}"] = scale < low
++            reasons[f"too many {label}"] = scale > high
++            thresholds[column] = {"min": round(float(np.expm1(low)), 1), "max": round(float(np.expm1(high)), 1)}
++        else:
++            reasons[f"high {label}"] = scale > high
++            thresholds[column] = {"min": None, "max": round(float(high), 2)}
++    return pd.DataFrame(reasons, index=obs.index), thresholds
++
++
++def _threshold_table(thresholds: dict) -> pd.DataFrame:
++    return pd.DataFrame([
++        {"metric": metric, "min": "-" if t["min"] is None else t["min"], "max": t["max"]}
++        for metric, t in thresholds.items()
++    ])
++
++
+ def _require_qc(adata: AnnData) -> None:
+-    missing = {"n_genes_by_counts", "pct_counts_mt"} - set(adata.obs.columns)
++    missing = {"total_counts", "n_genes_by_counts", "pct_counts_mt"} - set(adata.obs.columns)
+     if missing:
+         raise RuntimeError(f"run the qc step before filter (missing: {', '.join(sorted(missing))})")
+diff --git a/tests/test_config.py b/tests/test_config.py
+index e0a4eb4..6c6e7d2 100644
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -63,3 +63,15 @@ def test_literal_choices(write_config):
+ def test_missing_file():
+     with pytest.raises(ConfigError, match="not found"):
+         load_config("no/such/config.toml")
++
++
++def test_filter_method_mad(write_config):
++    path = write_config('[[steps]]\nname = "qc"\n\n[[steps]]\nname = "filter"\nmethod = "mad"\nnmads = 4\n')
++    params = dict(load_config(path).steps)["filter"]
++    assert params.method == "mad" and params.nmads == 4.0
++
++
++def test_filter_method_unknown(write_config):
++    path = write_config('[[steps]]\nname = "filter"\nmethod = "median"\n')
++    with pytest.raises(ConfigError, match="must be one of"):
++        load_config(path)
+diff --git a/tests/test_filter.py b/tests/test_filter.py
+index 23c8933..b6f753a 100644
+--- a/tests/test_filter.py
++++ b/tests/test_filter.py
+@@ -54,3 +54,52 @@ def test_filter_needs_qc(toy_adata, ctx):
+ def test_invalid_params(kwargs, message):
+     with pytest.raises(ValueError, match=message):
+         Params(**kwargs)
++
++
++# --- method = "mad" (#15) ---------------------------------------------------------
++
++MAD = Params(method="mad", nmads=5)
++
++
++def test_default_method_is_fixed():
++    assert Params().method == "fixed"
++
++
++def test_mad_removes_damaged_and_empty_without_tuning(qc_adata, ctx):
++    adata = filter_cells(qc_adata, MAD, ctx)
++    kept = adata.obs["truth"].value_counts()
++    assert kept.get("damaged", 0) == 0
++    assert kept.get("empty", 0) == 0
++
++
++def test_mad_keeps_almost_all_good_cells(qc_adata, ctx):
++    n_good = qc_adata.obs["truth"].isin(["A", "B", "C"]).sum()
++    adata = filter_cells(qc_adata, MAD, ctx)
++    assert adata.obs["truth"].isin(["A", "B", "C"]).sum() >= 0.95 * n_good
++
++
++def test_mad_records_the_thresholds_it_used(qc_adata, ctx):
++    ctx.current_step = "filter"
++    filter_cells(qc_adata, MAD, ctx)
++    recorded = ctx.provenance.to_dict()["steps"][-1]["recorded"]
++    assert recorded["method"] == "mad"
++    counts = recorded["thresholds"]["total_counts"]
++    assert counts["min"] < qc_adata.obs["total_counts"].median() < counts["max"]
++    assert recorded["thresholds"]["pct_counts_mt"]["min"] is None
++
++
++def test_mad_marks_outliers_before_removing_them(qc_adata, ctx):
++    adata = filter_cells(qc_adata, MAD, ctx)
++    assert "qc_outlier" in adata.obs
++    assert not adata.obs["qc_outlier"].any()
++
++
++def test_more_mads_remove_fewer_cells(qc_adata, ctx):
++    strict = filter_cells(qc_adata.copy(), Params(method="mad", nmads=2), ctx)
++    lenient = filter_cells(qc_adata.copy(), Params(method="mad", nmads=8), ctx)
++    assert strict.n_obs < lenient.n_obs
++
++
++def test_nmads_must_be_positive():
++    with pytest.raises(ValueError, match="nmads"):
++        Params(method="mad", nmads=0)
+-- 
+2.52.0
+

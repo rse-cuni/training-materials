@@ -2,7 +2,8 @@
 #
 # How to work:
 #   - Write your code in this file and save often (Cmd/Ctrl + S).
-#   - Your tutor: RStudio Terminal tab -> type  claude  -> then type  start
+#   - Your tutor: the Terminal (RStudio: Terminal tab; Positron: Terminal panel)
+#     -> type  claude  -> then type  start basic  or  start advanced
 #   - Ask it for a hint any time, or type  check  to have your work checked.
 #   - Keep the object names below: the check looks for them.
 

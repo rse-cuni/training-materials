@@ -1,0 +1,40 @@
+Fresh walkthrough: one repo, one token
+
+  1. Create an empty repo on GitHub
+
+  Go to github.com/new, enter a name (say miracle), choose Private, and leave README, .gitignore and license unticked.
+
+  2. Create a token for just that repo
+
+  Go to github.com/settings/personal-access-tokens/new:
+  - Token name: e.g. course-miracle
+  - Expiration: the end of the course
+  - Repository access: Only select repositories → miracle
+  - Permissions → Repository permissions → Contents: Read and write
+  - Generate token, then copy it right away, because GitHub shows it only once.
+
+  3. Tell git to remember the token (once per computer)
+
+  - Linux:
+  git config --global credential.helper store
+  - macOS: nothing to do. Keychain saves it automatically.
+  - Windows: nothing to do. Git Credential Manager saves it. When its window pops up, choose Token and paste the token. Don't choose "Sign in with browser", which would give full account access.
+
+  4. Create the local repo and connect it
+
+  cd ~/Projects/HelloWorldApp
+  git init -b main
+  git remote add origin https://github.com/svobolu4-ffcuni/miracle.git
+
+  5. First commit and push
+
+  echo "# miracle" > README.md
+  git add .
+  git commit -m "Initial commit"
+  git push -u origin main
+  When git asks, the username is svobolu4-ffcuni and the password is the token. It won't be asked again.
+
+  6. Check it
+
+  - git push now works without a prompt, so I can push to this repo.
+  - Your other repos are out of reach: the only saved credential is a token that works on miracle and nothing else.

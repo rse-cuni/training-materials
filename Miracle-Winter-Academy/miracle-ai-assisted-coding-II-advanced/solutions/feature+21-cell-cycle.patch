@@ -1,0 +1,329 @@
+From 3aa3737a02955a5ec8f169bd73dd6c118b33bc27 Mon Sep 17 00:00:00 2001
+From: Course instructors <instructors@example.invalid>
+Date: Sun, 29 Nov 2026 20:36:03 +0100
+Subject: [PATCH] Cell-cycle scores: new step cell_cycle (#21)
+
+S and G2/M scores and phase per cell (scanpy.tl.score_genes_cell_cycle) with
+the Tirosh et al. 2016 gene lists in scpipe/data/cell_cycle_genes.tsv;
+phases per cluster in the report.
+---
+ .gitignore                       |   4 +-
+ CHANGELOG.md                     |   2 +
+ docs/steps.md                    |  12 ++++
+ scpipe/data/cell_cycle_genes.tsv | 100 +++++++++++++++++++++++++++++++
+ scpipe/steps/__init__.py         |   2 +-
+ scpipe/steps/cell_cycle.py       |  70 ++++++++++++++++++++++
+ tests/test_cell_cycle.py         |  59 ++++++++++++++++++
+ 7 files changed, 246 insertions(+), 3 deletions(-)
+ create mode 100644 scpipe/data/cell_cycle_genes.tsv
+ create mode 100644 scpipe/steps/cell_cycle.py
+ create mode 100644 tests/test_cell_cycle.py
+
+diff --git a/.gitignore b/.gitignore
+index 7462961..443f85e 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,5 +1,5 @@
+-data/
+-results/
++/data/
++/results/
+ __pycache__/
+ .pytest_cache/
+ *.egg-info/
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d669496..3e49b58 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,8 @@
+ 
+ ## Unreleased
+ 
++- `cell_cycle` step: S/G2M scores and phase per cell, phases per cluster in the report (#21).
++
+ ## 0.4.0 (2026-10-13)
+ 
+ - QC: ribosomal fraction (`pct_counts_ribo`, parameter `ribo_prefixes`); gene groups are
+diff --git a/docs/steps.md b/docs/steps.md
+index c86a3db..517e32a 100644
+--- a/docs/steps.md
++++ b/docs/steps.md
+@@ -60,6 +60,18 @@ Removes cells outside fixed QC thresholds, then genes seen in too few cells.
+ | `resolution` | `0.5` | Leiden resolution: higher gives more clusters |
+ | `key` | `"leiden"` | `obs` column for the labels |
+ 
++## `cell_cycle`
++
++Scores S and G2/M phase genes (Tirosh et al. 2016, the lists Seurat ships as `cc.genes`)
++with `scanpy.tl.score_genes_cell_cycle` and adds `S_score`, `G2M_score` and `phase` to `obs`.
++Needs log-normalised data (after `normalize`); after `cluster`, the report shows the phases
++per cluster. The gene lists are in `scpipe/data/cell_cycle_genes.tsv`.
++
++| Parameter | Default | Meaning |
++|---|---|---|
++| `species` | `"human"` | `"human"` (MCM5) or `"mouse"` (Mcm5) gene names |
++| `min_genes` | `10` | minimum genes of each list that must be in the data |
++
+ ## `markers`
+ 
+ | Parameter | Default | Meaning |
+diff --git a/scpipe/data/cell_cycle_genes.tsv b/scpipe/data/cell_cycle_genes.tsv
+new file mode 100644
+index 0000000..e296acc
+--- /dev/null
++++ b/scpipe/data/cell_cycle_genes.tsv
+@@ -0,0 +1,100 @@
++# Cell-cycle genes of Tirosh et al. 2016 (Science 352:189), as shipped by Seurat (cc.genes).
++# Human gene symbols; the step converts them for mouse data.
++gene	phase
++MCM5	S
++PCNA	S
++TYMS	S
++FEN1	S
++MCM2	S
++MCM4	S
++RRM1	S
++UNG	S
++GINS2	S
++MCM6	S
++CDCA7	S
++DTL	S
++PRIM1	S
++UHRF1	S
++MLF1IP	S
++HELLS	S
++RFC2	S
++RPA2	S
++NASP	S
++RAD51AP1	S
++GMNN	S
++WDR76	S
++SLBP	S
++CCNE2	S
++UBR7	S
++POLD3	S
++MSH2	S
++ATAD2	S
++RAD51	S
++RRM2	S
++CDC45	S
++CDC6	S
++EXO1	S
++TIPIN	S
++DSCC1	S
++BLM	S
++CASP8AP2	S
++USP1	S
++CLSPN	S
++POLA1	S
++CHAF1B	S
++BRIP1	S
++E2F8	S
++HMGB2	G2M
++CDK1	G2M
++NUSAP1	G2M
++UBE2C	G2M
++BIRC5	G2M
++TPX2	G2M
++TOP2A	G2M
++NDC80	G2M
++CKS2	G2M
++NUF2	G2M
++CKS1B	G2M
++MKI67	G2M
++TMPO	G2M
++CENPF	G2M
++TACC3	G2M
++FAM64A	G2M
++SMC4	G2M
++CCNB2	G2M
++CKAP2L	G2M
++CKAP2	G2M
++AURKB	G2M
++BUB1	G2M
++KIF11	G2M
++ANP32E	G2M
++TUBB4B	G2M
++GTSE1	G2M
++KIF20B	G2M
++HJURP	G2M
++CDCA3	G2M
++HN1	G2M
++CDC20	G2M
++TTK	G2M
++CDC25C	G2M
++KIF2C	G2M
++RANGAP1	G2M
++NCAPD2	G2M
++DLGAP5	G2M
++CDCA2	G2M
++CDCA8	G2M
++ECT2	G2M
++KIF23	G2M
++HMMR	G2M
++AURKA	G2M
++PSRC1	G2M
++ANLN	G2M
++LBR	G2M
++CKAP5	G2M
++CENPE	G2M
++CTCF	G2M
++NEK2	G2M
++G2E3	G2M
++GAS2L3	G2M
++CBX5	G2M
++CENPA	G2M
+diff --git a/scpipe/steps/__init__.py b/scpipe/steps/__init__.py
+index 50243f2..f9210ec 100644
+--- a/scpipe/steps/__init__.py
++++ b/scpipe/steps/__init__.py
+@@ -3,4 +3,4 @@
+ Imported in the usual pipeline order, which is also the order of ``list-steps``.
+ """
+ 
+-from scpipe.steps import qc, filter, normalize, hvg, reduce, cluster, markers  # noqa: F401, I001
++from scpipe.steps import qc, filter, normalize, hvg, reduce, cluster, markers, cell_cycle  # noqa: F401, I001
+diff --git a/scpipe/steps/cell_cycle.py b/scpipe/steps/cell_cycle.py
+new file mode 100644
+index 0000000..d850c81
+--- /dev/null
++++ b/scpipe/steps/cell_cycle.py
+@@ -0,0 +1,70 @@
++"""Cell-cycle phase scores (S and G2/M) per cell."""
++
++from __future__ import annotations
++
++import logging
++from dataclasses import dataclass
++from importlib import resources
++from typing import Literal
++
++import pandas as pd
++import scanpy as sc
++from anndata import AnnData
++
++from scpipe.context import RunContext
++from scpipe.registry import step
++
++log = logging.getLogger(__name__)
++
++GENES_FILE = "cell_cycle_genes.tsv"
++
++
++@dataclass(frozen=True)
++class Params:
++    species: Literal["human", "mouse"] = "human"
++    """Gene-name style of the data: "human" (MCM5) or "mouse" (Mcm5)."""
++    min_genes: int = 10
++    """Minimum genes of each list that must be present in the data."""
++
++    def __post_init__(self) -> None:
++        if self.min_genes < 1:
++            raise ValueError("min_genes must be at least 1")
++
++
++def cell_cycle_genes(species: str = "human") -> dict[str, list[str]]:
++    """The S and G2M gene lists (Tirosh et al. 2016) for human or mouse gene names."""
++    with resources.files("scpipe").joinpath("data", GENES_FILE).open() as handle:
++        table = pd.read_csv(handle, sep="\t", comment="#")
++    if species == "mouse":
++        table["gene"] = table["gene"].str.capitalize()
++    return {phase: table.loc[table["phase"] == phase, "gene"].tolist() for phase in ("S", "G2M")}
++
++
++@step("cell_cycle", Params)
++def cell_cycle(adata: AnnData, params: Params, ctx: RunContext) -> AnnData:
++    """Score S and G2/M phase genes and assign a phase (obs: S_score, G2M_score, phase)."""
++    if "log1p" not in adata.uns:
++        raise RuntimeError("run the normalize step before cell_cycle (scores need log-normalised data)")
++    genes = cell_cycle_genes(params.species)
++    available = adata.raw.var_names if adata.raw is not None else adata.var_names
++    found = {phase: [g for g in names if g in available] for phase, names in genes.items()}
++    for phase, names in found.items():
++        if len(names) < params.min_genes:
++            raise RuntimeError(f"only {len(names)} of {len(genes[phase])} {phase} genes found in the data "
++                               f"(need {params.min_genes}); is species = {params.species!r} right?")
++
++    sc.tl.score_genes_cell_cycle(adata, s_genes=found["S"], g2m_genes=found["G2M"], random_state=ctx.seed)
++
++    phases = adata.obs["phase"].value_counts().reindex(["G1", "S", "G2M"], fill_value=0)
++    ctx.record("genes_found", {phase: len(names) for phase, names in found.items()})
++    ctx.record("cells_per_phase", {str(k): int(v) for k, v in phases.items()})
++    ctx.report.add_text(
++        "Cell cycle",
++        f"{len(found['S'])} S and {len(found['G2M'])} G2/M genes found. "
++        + ", ".join(f"{k}: {v} cells" for k, v in phases.items()) + ".",
++    )
++    if "leiden" in adata.obs:
++        table = pd.crosstab(adata.obs["leiden"], adata.obs["phase"]).reset_index()
++        table.columns = [str(c) for c in table.columns]
++        ctx.report.add_table("Cell cycle", table, caption="Cells per phase in each cluster")
++    return adata
+diff --git a/tests/test_cell_cycle.py b/tests/test_cell_cycle.py
+new file mode 100644
+index 0000000..57da9a4
+--- /dev/null
++++ b/tests/test_cell_cycle.py
+@@ -0,0 +1,59 @@
++import numpy as np
++import pytest
++
++from scpipe.steps import cell_cycle, normalize
++from scpipe.steps.cell_cycle import Params, cell_cycle_genes
++
++
++def test_gene_lists():
++    genes = cell_cycle_genes()
++    assert len(genes["S"]) == 43 and len(genes["G2M"]) == 54
++    assert "MCM5" in genes["S"] and "MKI67" in genes["G2M"]
++
++
++def test_mouse_gene_names():
++    assert "Mcm5" in cell_cycle_genes("mouse")["S"]
++
++
++@pytest.fixture
++def cycling(toy_adata, ctx):
++    """Toy data with the cell-cycle genes; the first 40 cells express the G2M genes highly."""
++    genes = cell_cycle_genes()
++    names = list(toy_adata.var_names)
++    rest = [i for i, n in enumerate(names) if n.startswith("GENE")]
++    cc = genes["S"] + genes["G2M"]
++    for i, gene in zip(rest, cc):
++        names[i] = gene
++    toy_adata.var_names = names
++    g2m_idx = [names.index(g) for g in genes["G2M"]]
++    X = toy_adata.X.toarray()
++    X[:40][:, g2m_idx] += 20
++    toy_adata.X = X
++    return normalize.normalize(toy_adata, normalize.Params(), ctx)
++
++
++def test_phases_are_assigned(cycling, ctx):
++    adata = cell_cycle.cell_cycle(cycling, Params(), ctx)
++    for column in ["S_score", "G2M_score", "phase"]:
++        assert column in adata.obs
++    assert (adata.obs["phase"].iloc[:40] == "G2M").mean() > 0.9
++    assert np.isfinite(adata.obs["S_score"]).all()
++
++
++def test_records_genes_and_phases(cycling, ctx):
++    ctx.current_step = "cell_cycle"
++    cell_cycle.cell_cycle(cycling, Params(), ctx)
++    recorded = ctx.provenance.to_dict()["steps"][-1]["recorded"]
++    assert recorded["genes_found"] == {"S": 43, "G2M": 54}
++    assert sum(recorded["cells_per_phase"].values()) == cycling.n_obs
++
++
++def test_needs_normalized_data(toy_adata, ctx):
++    with pytest.raises(RuntimeError, match="normalize"):
++        cell_cycle.cell_cycle(toy_adata, Params(), ctx)
++
++
++def test_too_few_genes(toy_adata, ctx):
++    adata = normalize.normalize(toy_adata, normalize.Params(), ctx)  # toy data have no cell-cycle genes
++    with pytest.raises(RuntimeError, match="genes found"):
++        cell_cycle.cell_cycle(adata, Params(), ctx)
+-- 
+2.52.0
+

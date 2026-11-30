@@ -1,0 +1,30 @@
+[project]
+name = "scpipe"
+version = "0.4.0"
+description = "A configurable single-cell RNA-seq preprocessing pipeline built on scanpy"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "CC BY 4.0" }
+dependencies = [
+    "scanpy>=1.10",
+    "anndata>=0.10",
+    "numpy",
+    "pandas",
+    "scipy",
+    "matplotlib",
+    "python-igraph",
+    "leidenalg",
+]
+
+[project.scripts]
+scpipe = "scpipe.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::FutureWarning",
+    "ignore:.*IProgress not found.*",
+]
