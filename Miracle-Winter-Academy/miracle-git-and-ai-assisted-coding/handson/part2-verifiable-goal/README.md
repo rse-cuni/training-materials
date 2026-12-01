@@ -25,4 +25,4 @@ Source: NCI CTCAE v5.0 quick reference.
 
 Run the tests from the project root:
 
-    Rscript -e 'testthat::test_dir("tests/testthat")'
+    conda run -n cbc-app Rscript -e 'testthat::test_dir("tests/testthat")'
