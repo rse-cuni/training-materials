@@ -10,9 +10,8 @@ Values below were checked on 1 Dec 2026 (Open Targets data version 26.09).
 ## Before the session
 
 - [ ] `git pull` in the materials on every course account (the folder is new).
-- [ ] **Test mcp-local-rag once on a course laptop** before 10:50: Node from conda-forge, the
-      `claude mcp add` line from the web, ingest `papers/`, ask question 1. Not tested by the
-      author of these notes (running the package was blocked in the build session).
+- [ ] Node on every laptop: `node --version` ≥ 22.23 (Homebrew 25 works too); otherwise conda-forge
+      `nodejs>=24.22` into `miracle` during the break.
 - [ ] Wi-Fi: the first ingest downloads ~90 MB per person (embedding model). Ask people to start
       Part 2 of session II with the ingest before the slides end, or ingest one file first.
 
@@ -74,7 +73,7 @@ disagreement step of the Basic room.
 | Question | Answer | Where |
 |---|---|---|
 | αLELY | low-expression *SPTA1* allele, c.6531-12C>T, minor allele frequency 25.5 %; ~50 % less α-spectrin; in trans to a null allele no disease (~25 % α-spectrin is enough) | `Chonat2019_SPTA1_spherocytosis.pdf`, p. 2 |
-| Mitapivat: hepcidin, erythroferrone | to week 96: hepcidin **+4770 ng/L, 95 % CI −1532 to 11 072** (crosses zero!), erythroferrone **−9835 ng/L, CI −14 328 to −5341**; sTfR −56 nmol/L | `vanBeers2024_mitapivat_PK_deficiency.pdf`, p. 1 |
+| Mitapivat: hepcidin, erythroferrone | M/M arm, baseline to **week 24** ("sustained to week 96"): hepcidin **+4770 ng/L, 95 % CI −1532 to 11 072** (crosses zero!), erythroferrone **−9835 ng/L, CI −14 328 to −5341**; sTfR −56 nmol/L | `vanBeers2024_mitapivat_PK_deficiency.pdf`, p. 1 |
 | De novo HS | one study of Chinese families: **68.0 % (17/25)** of cases with segregation data were de novo; not a general rate | `Qin2026_ANK1_SPTB_de_novo.pdf`, p. 5 |
 | Luspatercept | **not in the papers**. A good answer says so; a bad one answers from memory | – |
 | ACTIVATE / ACTIVATE-T | `NCT03548220` / `NCT03559699`; ACTIVATE: 16/40 (40 %) Hb response on mitapivat | `vanBeers2024…`, p. 2 |
@@ -82,8 +81,28 @@ disagreement step of the Basic room.
 The hepcidin line is the main trap: the paper's abstract says "improvements in hepcidin", the
 interval includes zero. Ask the room who reported it as an improvement.
 
-The pages above are PDF pages (1 = first page of the file). Check on the test run which
-numbering mcp-local-rag reports.
+Pages are PDF pages (1 = first page of the file); mcp-local-rag reports the same numbering.
+
+### Tested on 1 Dec 2026 (macOS, Node 24.22 from conda-forge, mcp-local-rag 0.23.3)
+
+- CLI ingest of `papers/` with the model download: under 2 minutes; model 98 MB in `.rag/models`,
+  index 6 MB. Ingest through the agent (model cached): 29 s, **7 PDFs, 1,362 chunks**; it skips
+  `papers/SOURCES.md` when asked for PDFs only.
+- The four questions through `claude -p` with the MCP server: 48 s, all four right, with pages.
+  Hepcidin reported with all four CIs and "all include zero"; luspatercept: "nothing found",
+  with the three searches it ran.
+- Things worth showing the room:
+    - **Raw search is noisy.** Many top chunks are reference-list entries (titles of cited
+      papers). For "mitapivat effect on hepcidin and erythroferrone" the top 5 do not contain the
+      numbers; the agent finds them by asking several queries. *What is not retrieved, the answer
+      cannot use.*
+    - **Text extraction loses signs.** On p. 5 of van Beers the week-96 erythroferrone change came
+      out as "12 635 ng/L (95 % CI −17 587 to −7683)"; the agent noticed the missing minus and asked
+      to check the PDF.
+    - **Qin 2026 contradicts itself**: the abstract says the patients had a family history, the
+      discussion stresses negative family histories (de novo). The agent flagged it.
+    - Barcellini 2015 has the title "635670.dvi" in its PDF metadata: harmless, citations use the
+      file name.
 
 ## Typical problems
 
