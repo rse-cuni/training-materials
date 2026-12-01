@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(./data/**)",
+      "Edit(./papers/**)",
+      "Bash(chmod *)",
+      "Bash(rm *)"
+    ]
+  }
+}
