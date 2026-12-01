@@ -19,11 +19,11 @@ Values below were checked on 1 Dec 2026 (Open Targets data version 26.09).
 
 | Time | Block | Notes |
 |---|---|---|
-| 09:00 | Intro, get started | copy `science-lab`, read `CLAUDE.md` and `.claude/settings.json` |
+| 09:00 | Intro, get started | copy `science-lab`, **install Node**, read `CLAUDE.md` and `.claude/settings.json` |
 | 09:05 | Safety in 10 min | slides 3–6; test the deny rule and `/sandbox` |
 | 09:15 | Memory or a tool | PubMed by hand with `claude mcp add`; check 3 PMIDs |
 | 09:35 | MCP properly | slides |
-| 09:50 | Claude for Life Sciences | plugin install, `/mcp`, `/context`, the chain |
+| 09:50 | Claude for Life Sciences | servers, what a skill is (slide 14), plugin install, `/mcp`, `/context`, the chain |
 | 10:25 | Take-aways | |
 
 ### The chain (Part 3)
@@ -50,10 +50,11 @@ Values below were checked on 1 Dec 2026 (Open Targets data version 26.09).
 
 | Time | Block | Notes |
 |---|---|---|
-| 10:50 | Skills | read `single-cell-rna-qc`, create `target-to-trial`, run on HS |
+| 10:50 | Write your own skill | read `single-cell-rna-qc`, create `target-to-trial`, run on HS |
 | 11:20 | RAG | slides |
-| 11:30 | Knowledge base | Node, `claude mcp add`, ingest, 4 questions, own PDFs |
-| 12:05 | Papers + databases | ACTIVATE trials now |
+| 11:30 | Your papers | `claude mcp add`, ingest, 4 questions, own PDFs |
+| 12:00 | Papers + databases | ACTIVATE trials now |
+| 12:10 | Claude Science | live demo on the projector (local laptop); Chimera: JupyterLab → Agentic Platforms |
 | 12:20 | Risks, take-aways | table on the web, slides |
 
 ### Skill on hereditary spherocytosis
