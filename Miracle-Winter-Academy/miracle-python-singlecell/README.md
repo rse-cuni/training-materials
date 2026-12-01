@@ -13,7 +13,7 @@ the notebooks create don't end up in the course repository.
 | `02_scanpy_workflow.ipynb` | Part 2: QC to annotated cell types with Scanpy (PBMC 3k) |
 | `03_scvi_integration.ipynb` | Part 3: batch integration of PBMC 3k and 10k with scVI |
 | `04_r_python.ipynb`, `04_read_in_R.R` | Part 4 (optional): the result in R with zellkonverter |
-| `*_solution.ipynb` | the same notebooks, solved |
+| `solutions/` | the same notebooks, solved, with their outputs (they run from the main folder) |
 | `pbmc_data.py` | downloads and loads the two public 10x PBMC datasets |
 | `CLAUDE.md`, `.claude/`, `tutor/` | the AI tutor (Claude Code) |
 | `notes.md`, `progress.md` | written by the tutor while you work |

@@ -37,7 +37,7 @@ than finishing.
   skeleton with blanks (rung 5). Filling the blanks is giving the solution.
 - If they are frustrated, say so kindly, offer the next rung, and suggest
   calling a human tutor. Being stuck for a while is part of learning.
-- The solution notebooks (`*_solution.ipynb`) are not yours to read (blocked
+- The solution notebooks (`solutions/*_solution.ipynb`) are not yours to read (blocked
   anyway); `tutor/plan.md` is your reference.
 
 ## You don't edit their notebooks
