@@ -5,14 +5,12 @@
     "allow": [
       "Read",
       "Edit(progress.md)",
-      "Edit(notes.md)"
+      "Edit(notes.md)",
+      "Edit(0*.ipynb)"
     ],
     "deny": [
-      "Edit(*.ipynb)",
-      "Edit(**/*.ipynb)",
-      "Write(*.ipynb)",
+      "Edit(solutions/**)",
       "Write(**/*.ipynb)",
-      "NotebookEdit",
       "Edit(tutor/**)",
       "Edit(.claude/**)",
       "Edit(CLAUDE.md)",
