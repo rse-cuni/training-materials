@@ -287,7 +287,7 @@ Common mistakes:
 ## Extensions (only after step 7 has been discussed)
 
 Not covered by the check — read and run their code with them.
-- `seq(person, n, by = person)` gives the same indices as the `which()` line; verify with `identical()`.
+- `seq(person, n, by = person)` gives the same indices as the `which()` line. Let them verify with `identical()`: it says **FALSE**, because `seq()` returns doubles and `which()` integers (`typeof()` shows it). `all.equal()` is TRUE, and so is `identical(as.integer(...), ...)`. A good lesson in what "the same" means in R; don't reveal it before they see the FALSE.
 - Rule variants: only odd-numbered people act; person k only switches bulbs *on*; count how many times each bulb was toggled (compare with `n_divisors`).
 - Structure: move the functions into `R/bulbs_functions.R` and load them with `source("R/bulbs_functions.R")` at the top of `work/bulbs.R`; the check must still pass.
 
