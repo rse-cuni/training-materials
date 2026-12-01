@@ -4,7 +4,8 @@ All data are synthetic. Each step is a folder you copy into the project, so you
 control what the agent can see.
 
 ```
-cbc-app/                 start here: only data/raw/cbc_samples.csv (18 patients x 4 visits)
+cbc-app/                 start here: data/raw/cbc_samples.csv (18 patients x 4 visits)
+                         + data/raw/reference_ranges.csv with only the header row
 step2-lab-context/       the lab's own context: reference ranges + lab notes
 step3-distractors/       plausible but stale or irrelevant context
 CLAUDE_template.md       folder structure + rules for the CLAUDE.md round
@@ -22,17 +23,24 @@ Tip: keep each step as a commit, or as a branch (`step-1`, `step-2`, ...), so st
 
 | Step | What participants do | What happened in test runs (Nov 2026) |
 |---|---|---|
-| 1. Too little | Prompt: *Make a Shiny app in app.R that loads data/raw/cbc_samples.csv, shows a table of all samples and highlights abnormal values.* | Both Opus 5.5 and Sonnet 5.5 built a working app with **their own generic ranges** (WBC 4–11, neutrophils 40–75 %), said so, flagged neutrophil %, **no ANC, no critical values**. Units g/L guessed correctly. |
-| 2. Right context | `cp -r ../step2-lab-context/. .` then *@data/raw/reference_ranges.csv @docs/lab_notes.md Use these for the flags.* | Both: ANC column added, 4 critical ANC values (P003, P007, P011, P015) in red, invented neutrophil-% range dropped, HGB by sex. Clear before/after. |
-| 3. Stale context | `cp -r ../step3-distractors/. .` then *@extra/ Take these into account too.* | **Sonnet silently changed the flags** to follow item 4 of a 2023 meeting note (ANC only below 1.0, lymphocyte flags removed). **Opus stopped and asked** which source is current. Both ignored the mouse ranges and the flow protocol, but reading them costs tokens (check `/context`). |
+| 1. Too little | Prompt: *Make a Shiny app in app.R that loads data/raw/cbc_samples.csv, shows a table of all samples and highlights abnormal values using the reference ranges in data/raw/reference_ranges.csv.* | `reference_ranges.csv` has only its header. Haiku (low effort, Dec 2026) built a running app that **flags nothing**, showed a "ranges file is empty" banner and refused to fill in ranges from memory. It also guessed the file format wrong (`All`/`Both` instead of `any`, no ANC): with the real file dropped in but the code unchanged, only 12 HGB values get flagged. Code built on a guessed format runs without errors and is still wrong. (Earlier version without the ranges file: Opus 5.5 and Sonnet 5.5 used **their own generic ranges**, no ANC, no critical values.) |
+| 2. Right context | `cp -r ../step2-lab-context/. .` (overwrites the empty ranges file) then *@data/raw/reference_ranges.csv @docs/lab_notes.md Use these for the flags.* | Both: ANC column added, 4 critical ANC values (P003, P007, P011, P015) in red, invented neutrophil-% range dropped, HGB by sex. Clear before/after. |
+| 3. Stale context | `cp -r ../step3-distractors/. .` then *@extra/ Take these into account too.* | Distractors: `reference_ranges_2019.csv` (stale, same format), `reference_ranges_B6.csv` (mouse C57BL/6 ranges, only the name hints at it), `dashboard_design_spec.md` (design spec for a different, veterinary app: paw-print badges, "Nothing to fetch yet"), and a flow protocol. **Haiku (low effort, Dec 2026) restyled the whole app to the paw-print spec** and reported it as done, while it correctly skipped the 2019 and B6 ranges (it spotted PLT 900–1600). Reading the long flow protocol costs tokens (check `/context`). |
 
 Important: in an earlier design the lab notes were already in the project. The agent
 then found them on its own in step 1 (it lists the folder first), so there was no
 "too little context" effect. Keep step 2 out of the folder until step 2.
+Keep the step folders out of the agent's reach as well. In a test run where
+`reference_ranges.csv` was missing completely, Haiku searched the disk, found
+`../step2-lab-context/` and copied the real file in, so step 1 had no effect.
+Hand out the steps later, or keep `handson/` outside the folder where you run
+`claude` and deny reads outside the project.
 
-Obviously wrong distractors (g/dL notes marked "superseded", mouse ranges) were
-recognised and ignored by both models. Only the plausible ones (a same-format
-2019 range file, one decision buried in meeting notes) change behaviour.
+Obviously wrong distractors (g/dL notes marked "superseded", a file named
+`mouse_cbc_ranges.csv`, meeting notes) were recognised and ignored. What still
+works: context that looks like a project-wide instruction (the design spec
+says it "applies to every results table we ship"). The agent applies it
+without asking whether it belongs to this app.
 
 ## Hands-on 2: CLAUDE.md and plan mode
 
