@@ -8,9 +8,6 @@
       "Edit(notes.md)"
     ],
     "deny": [
-      "Read(solutions/**)",
-      "Read(*_solution.ipynb)",
-      "Read(**/*_solution.ipynb)",
       "Edit(*.ipynb)",
       "Edit(**/*.ipynb)",
       "Write(*.ipynb)",

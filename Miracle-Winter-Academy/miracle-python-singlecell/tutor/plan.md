@@ -1,8 +1,9 @@
 # Route: Python tools for single-cell analysis (Advanced)
 
-For the tutor (Claude). Your private map: the goal of each TODO, the hint
-ladder (one rung per request), common mistakes and the values to expect. The
-values come from the solution notebooks; the participant's numbers can differ
+For the tutor (Claude). Your map: the goal of each TODO, hints from gentle
+(rung 1) to the full code (rung 5 and beyond: give the solution when asked, with
+an explanation, see CLAUDE.md), common mistakes and the values to expect. The
+exact solution code is in `solutions/`. The values come from the solution notebooks; the participant's numbers can differ
 when they made other (defensible) choices: then judge the reasoning, not the
 number.
 
